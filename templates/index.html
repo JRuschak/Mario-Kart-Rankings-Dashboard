@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Major League Mario Kart</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- jQuery (needed for DataTables) -->
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+  <!-- DataTables CSS + JS -->
+  <link rel="stylesheet"
+        href="https://cdn.datatables.net/1.13.4/css/jquery.dataTables.min.css">
+  <script src="https://cdn.datatables.net/1.13.4/js/jquery.dataTables.min.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+    }
+
+    h1 {
+      grid-column: 1 / -1; /* Make title span both columns */
+    }
+
+    .dashboard {
+      display: grid;
+      grid-template-columns: 1fr 1fr; /* Two equal columns */
+      gap: 20px;
+    }
+
+    .card {
+      border: 2px solid #ccc;
+      padding: 10px;
+      border-radius: 10px;
+      background: #f9f9f9;
+      text-align: center;
+    }
+
+    canvas {
+      display: block;
+      margin: auto;
+      width: 400px !important;
+      height: 200px !important;
+    }
+    #gameFilter {
+    width: 120px;      /* adjust width */
+    height: 28px;      /* adjust height */
+    font-size: 14px;   /* smaller text */
+    padding: 2px 4px;  /* less padding inside */
+    margin-bottom: 10px; /* optional spacing */
+  }
+  </style>
+</head>
+<body>
+  <h1>Major League Mario Kart</h1>
+    <select id="gameFilter">
+      <option value="All">All</option>
+      <option value="MK8DX">MK8DX</option>
+      <option value="MKW">MKW</option>
+      <option value="SMK">SMK</option>
+      <option value="MK64">MK64</option>
+      <option value="MKDD">MKDD</option>
+      <option value="MKWii">MKWii</option>
+      <option value="MKDS">MKDS</option>
+      <option value="MK7">MK7</option>
+    </select>
+  <div class="dashboard">
+    <div class="card">
+      <h2>Openskill Ranking</h2>
+      <canvas id="chart1" width="400" height="200"></canvas>
+    </div>
+    <div class="card">
+      <h2>Total Points</h2>
+      <canvas id="chart2" width="400" height="200"></canvas>
+    </div>
+    <div class="card">
+      <h2>Time Trial Table</h2>
+      <div id="table1"></div>
+    </div>
+
+    </div>
+  </div>
+
+  <script>
+    function formatTime(seconds) {
+    const min = Math.floor(seconds / 60);
+    const sec = (seconds % 60).toFixed(2);
+    return `${min}:${sec.padStart(5, "0")}`;
+}
+    let result = null;
+    let charts = {};
+    let dataTable = null;
+    async function loadData() {
+      const response = await fetch("/data");
+      result = await response.json();
+      console.log("Fetched:", result);
+      const defaultGame = document.getElementById('gameFilter').value;
+
+      renderTable(defaultGame);
+      renderCharts(defaultGame);
+    }
+function renderCharts(gameFilter) {
+  if (!result) return;
+  Object.keys(result).forEach((key) => {
+    const entry = result[key];
+    if (entry.type === "text") {
+      const box = document.getElementById("infoBox");
+      
+      const gameFilter = document.getElementById("gameFilter").value;
+      const value = entry.data[gameFilter] ?? "—"; // safe fallback
+      console.log(entry.data[gameFilter]);
+      box.innerHTML = "<pre>" + JSON.stringify(value, null, 2) + "</pre>";
+    }
+    if (entry.type === "chart") {
+      const ctx = document.getElementById(key).getContext("2d");
+
+      // entry.data is expected to be an object keyed by game (e.g., MK8DX)
+      const chartSource = entry.data || {};
+      const gameData = chartSource[gameFilter] || {};
+
+      // Ensure descending sort on the frontend as well (fallback)
+      const entries = Object.entries(gameData || {}).sort((a, b) => b[1] - a[1]);
+      const labels = entries.map(e => e[0]);
+      const data = entries.map(e => e[1]);
+
+      // Prepare dataset
+      const dataset = {
+        label: entry.metric || key,
+        data: data,
+        backgroundColor: labels.map((_, i) => {
+          // Special coloring for chart1 based on value
+          if (key === 'chart1') {
+            const score = data[i] || 0;
+            if (score >= 60) return "rgba(190, 29, 121, 0.74)";
+            if (score >= 40) return "rgba(219, 17, 17, 0.79)";
+            if (score >= 30) return "rgba(75, 192, 192, 0.8)";
+            if (score >= 25) return "rgba(43, 80, 174, 0.99)";
+            return "rgba(160, 116, 15, 0.99)";
+          }
+          return 'rgba(54, 162, 235, 0.6)';
+        })
+      };
+
+      if (charts[key]) charts[key].destroy();
+      charts[key] = new Chart(ctx, {
+        type: 'bar',
+        data: { labels: labels, datasets: [dataset] },
+        options: { responsive: true, animation: false, scales: { y: { beginAtZero: true } } }
+      });
+    }
+  });
+}
+
+// Render table for selected game
+function renderTable(gameFilter) {
+  if (!result || !result.table1) return;
+  const allRows = result.table1.data || [];
+  const filtered = allRows.filter(r => String(r.game).toLowerCase() === String(gameFilter).toLowerCase());
+
+  // Destroy existing DataTable if present
+  if ($.fn.dataTable && $.fn.dataTable.isDataTable && $.fn.dataTable.isDataTable('#table1 table')) {
+    try { $('#table1 table').DataTable().clear().destroy(); } catch (e) { /* ignore */ }
+  }
+
+  if (filtered.length > 0) {
+    // Exclude the 'game' column from the displayed table
+    const cols = Object.keys(filtered[0]).filter(k => k !== 'game');
+    let html = '<table><thead><tr>';
+    cols.forEach(key => html += `<th>${key}</th>`);
+    html += '</tr></thead><tbody>';
+    filtered.forEach(row => {
+      html += '<tr>';
+      cols.forEach(key => html += `<td>${row[key] ?? ''}</td>`);
+      html += '</tr>';
+    });
+    html += '</tbody></table>';
+    document.getElementById('table1').innerHTML = html;
+    $('#table1 table').DataTable();
+  } else {
+    document.getElementById('table1').innerHTML = '<p>No data available for this game</p>';
+  }
+}
+
+// re-render when game filter changes (charts + table)
+document.getElementById('gameFilter').addEventListener('change', (e) => {
+  const g = e.target.value;
+  renderCharts(g);
+  renderTable(g);
+});
+    loadData();
+  </script>
+
+</body>
+</html>

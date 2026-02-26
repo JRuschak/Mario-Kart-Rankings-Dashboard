@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Submit Results - Mario Kart</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        form { max-width: 600px; margin: auto; }
+        input, select, button { width: 100%; margin: 8px 0; padding: 8px; }
+        input[type=submit] { width: auto; cursor: pointer; }
+        .player-row { display: flex; gap: 10px; margin-bottom: 5px; }
+    </style>
+</head>
+<body>
+    <h1>Submit Game Results</h1>
+<form id="resultsForm" action="/submit" method="post">
+    <label for="game">Game:</label>
+    <select id="game" name="game" required>
+    <option value="SMK">SMK</option>
+    <option value="MK64">MK64</option>
+    <option value="MKDD">MKDD</option>
+    <option value="MKWii">MKWii</option>
+    <option value="MKDS">MKDS</option>
+    <option value="MK7">MK7</option>
+    <option value="MK8DX">MK8DX</option>
+    <option value="MKW">MKW</option>
+    </select>
+
+    <label for="cc">CC:</label>
+    <select id="cc" name="cc" required>
+        <option value="150">150</option>
+        <option value="200">200</option>
+    </select>
+
+    <label for="date">Date:</label>
+    <input type="date" id="date" name="date" value="" required>
+<div id="playersContainer">
+    <div class="player-row">
+        <input type="text" name="player[]" placeholder="Player Name" required>
+        <input type="number" name="score[]" placeholder="Score" required>
+
+        <button type="button" class="removeBtn">Remove</button>
+    </div>
+</div>
+    <button type="button" id="addPlayerBtn">Add Player</button>
+    <input type="submit" value="Submit">
+
+</form>
+    <script>
+    const today = new Date();
+    const yyyy = today.getFullYear();
+    let mm = today.getMonth() + 1; // Months are 0-based
+    let dd = today.getDate();
+
+    if (mm < 10) mm = '0' + mm;
+    if (dd < 10) dd = '0' + dd;
+
+    document.getElementById('date').value = `${mm}-${dd}-${yyyy}`;
+    </script>
+    <script>
+        const playersContainer = document.getElementById('playersContainer');
+        const addBtn = document.getElementById('addPlayerBtn');
+
+        addBtn.addEventListener('click', () => {
+            const index = playersContainer.children.length;
+            const div = document.createElement('div');
+            div.className = 'player-row';
+            div.innerHTML = `
+                    <input type="text" name="player[]" placeholder="Player Name" required>
+                    <input type="number" name="score[]" placeholder="Score" required>
+                    <button type="button" class="removeBtn">Remove</button>
+            `;
+            playersContainer.appendChild(div);
+
+            div.querySelector('.removeBtn').addEventListener('click', () => div.remove());
+        });
+
+        // Initial remove button for first row
+        document.querySelectorAll('.removeBtn').forEach(btn => {
+            btn.addEventListener('click', (e) => e.target.parentElement.remove());
+        });
+    </script>
+    <style>
+    body { font-family: Arial, sans-serif; padding: 20px; }
+
+form { max-width: 600px; margin: auto; }
+
+/* Dynamic player row */
+#playersContainer .player-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 5px;
+    align-items: center; /* vertically center inputs and button */
+}
+
+#playersContainer .player-row input[type="text"],
+#playersContainer .player-row input[type="number"] {
+    flex: 1;              /* take remaining space */
+    padding: 6px;
+    font-size: 14px;
+}
+
+#playersContainer .player-row .removeBtn {
+    flex: 0 0 auto;       /* do NOT stretch */
+    width: auto;           /* natural width */
+    padding: 4px 8px;
+    font-size: 12px;
+    cursor: pointer;
+    background-color: #ff6666;
+    border: none;
+    border-radius: 4px;
+    color: white;
+}
+
+/* Only make the main form buttons full width */
+#addPlayerBtn,
+input[type=submit] {
+    width: 100%;
+    padding: 8px;
+    margin-top: 10px;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+
+</style>
+</body>
+</html>

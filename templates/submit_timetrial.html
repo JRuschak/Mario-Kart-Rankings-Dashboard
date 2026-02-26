@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Submit Time Trial - Mario Kart</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        form { max-width: 700px; margin: auto; }
+        #playersContainer .player-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 5px;
+            align-items: center;
+        }
+        #playersContainer .player-row input {
+            flex: 1;
+            padding: 6px;
+            font-size: 14px;
+        }
+        #playersContainer .player-row .removeBtn {
+            flex: 0 0 auto;
+            width: auto;
+            padding: 4px 8px;
+            font-size: 12px;
+            cursor: pointer;
+            background-color: #ff6666;
+            border: none;
+            border-radius: 4px;
+            color: white;
+        }
+        #addPlayerBtn, input[type=submit] {
+            width: 100%;
+            padding: 8px;
+            margin-top: 10px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Submit Time Trial</h1>
+    <form id="timeTrialForm" action="/submit_timetrial" method="post">
+        <label for="game">Game:</label>
+        <select id="game" name="game" required>
+        <option value="SMK">SMK</option>
+        <option value="MK64">MK64</option>
+        <option value="MKDD">MKDD</option>
+        <option value="MKWii">MKWii</option>
+        <option value="MKDS">MKDS</option>
+        <option value="MK7">MK7</option>
+        <option value="MK8DX">MK8DX</option>
+        <option value="MKW">MKW</option>
+        </select>
+
+        <label>CC:</label>
+        <select name="cc" required>
+            <option value="150">150</option>
+            <option value="200">200</option>
+        </select>
+
+        <label>Date:</label>
+        <input type="date" name="date" id="date" required>
+
+        <label>Map:</label>
+        <input type="text" name="map" required>
+
+        <input type="text" name="player[]" placeholder="Player Name" required>
+        <input type="text" name="time[]" placeholder="MM:SS.ss" required>
+        <input type="submit" value="Submit Time Trial">
+    </form>
+
+    <script>
+        // Auto-fill today's date
+        const today = new Date();
+        const yyyy = today.getFullYear();
+        let mm = today.getMonth() + 1;
+        let dd = today.getDate();
+        if (mm < 10) mm = '0' + mm;
+        if (dd < 10) dd = '0' + dd;
+        document.getElementById('date').value = `${yyyy}-${mm}-${dd}`;
+
+        const playersContainer = document.getElementById('playersContainer');
+        const addBtn = document.getElementById('addPlayerBtn');
+
+        addBtn.addEventListener('click', () => {
+            const div = document.createElement('div');
+            div.className = 'player-row';
+            div.innerHTML = `
+                <input type="text" name="player[]" placeholder="Player Name" required>
+                <input type="text" name="time[]" placeholder="MM:SS.ss" required>
+                <button type="button" class="removeBtn">Remove</button>
+            `;
+            playersContainer.appendChild(div);
+            div.querySelector('.removeBtn').addEventListener('click', () => div.remove());
+        });
+
+        // Remove buttons for initial row
+        document.querySelectorAll('.removeBtn').forEach(btn => {
+            btn.addEventListener('click', (e) => e.target.parentElement.remove());
+        });
+    </script>
+</body>
+</html>
